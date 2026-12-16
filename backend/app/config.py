@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     ai_enabled: bool = False
     ai_timeout_seconds: float = 15.0
 
+    # [INTEGRATION NOTE - FRONTEND]
+    # Pengaturan lampiran bukti gambar tiket (D16: hanya dilihat Resolver/PM, TIDAK dikirim ke AI).
+    uploads_dir: str = str(BACKEND_DIR / "uploads")
+    max_attachment_size_bytes: int = 5 * 1024 * 1024  # 5 MB
+
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",

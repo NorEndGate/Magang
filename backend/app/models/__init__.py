@@ -5,7 +5,18 @@ from app.models.project import (
     ProjectMembership,
     ProjectRole,
 )
-from app.models.spk import Holiday, SpkConfiguration
+from app.models.spk import Holiday, SpkConfiguration, SpkDecision
+from app.models.ticket import (
+    CancellationRequest,
+    CancellationRequestStatus,
+    PriorityLabel,
+    Ticket,
+    TicketAssignment,
+    TicketAttachment,
+    TicketComment,
+    TicketStatus,
+    TicketStatusHistory,
+)
 from app.models.user import User
 
 __all__ = [
@@ -16,5 +27,15 @@ __all__ = [
     "ProblemCategory",
     "ProjectComponent",
     "SpkConfiguration",
+    "SpkDecision",
     "Holiday",
+    "Ticket",
+    "TicketStatus",
+    "PriorityLabel",
+    "TicketAssignment",
+    "TicketComment",
+    "TicketAttachment",
+    "TicketStatusHistory",
+    "CancellationRequest",
+    "CancellationRequestStatus",
 ]

@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import auth, health, holidays, projects, users
+from app.routers import auth, health, holidays, projects, spk, tickets, users
 
 
 # [INTEGRATION NOTE - FRONTEND]
@@ -33,4 +33,6 @@ app.include_router(health.router, prefix=api_prefix)
 app.include_router(auth.router, prefix=api_prefix)
 app.include_router(users.router, prefix=api_prefix)
 app.include_router(projects.router, prefix=api_prefix)
+app.include_router(tickets.router, prefix=api_prefix)
+app.include_router(spk.router, prefix=api_prefix)
 app.include_router(holidays.router, prefix=api_prefix)

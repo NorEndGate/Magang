@@ -37,6 +37,39 @@ Dokumen ini mencatat titik sambung (integration points) antara **Backend + SPK**
 
 > **Catatan RBAC**: Frontend boleh menyembunyikan tombol berdasarkan `user.is_pm_admin`, `my_role`, dan `my_is_lead_resolver`, tetapi otorisasi final **selalu ditegakkan oleh Backend** (`403 Forbidden` jika tidak berhak).
 
+### Core Ticketing, Lampiran & Workflow (Hari 2)
+Semua endpoint berada di bawah `/api/v1/projects/{project_id}/tickets`:
+
+| Fitur UI | Endpoint | Catatan / Siapa Boleh Akses |
+|---|---|---|
+| Form Buat Tiket | `POST /tickets` | Semua anggota project; field wajib: `title`, `description`, `impacted_people`, `impacted_component_text`; opsional: `steps_tried`, `proposed_deadline` (`YYYY-MM-DD`), `category_id`, `component_id` |
+| Daftar, Cari & Filter Tiket | `GET /tickets?search=&status=&category_id=&priority=&assigned_resolver_id=&is_overdue=&has_pending_cancellation=` | Otomatis terfilter: Requester hanya tiket sendiri (`D09`); Resolver & PM semua tiket project (`D08`) |
+| Detail Tiket Lengkap | `GET /tickets/{ticket_id}` | Mengembalikan isi tiket + `assignments`, `comments`, `attachments`, `status_histories`, `cancellation_requests` |
+| Triage / Review Atribut Tiket | `PATCH /tickets/{ticket_id}` | Resolver/PM; set `category_id`, `component_id`, `verified_urgency` (1–4), `estimated_days_min/max`, `final_deadline` (menolak weekend/libur `D43`), `final_priority` |
+| Tugaskan 1 Resolver Utama | `POST /tickets/{ticket_id}/assign` | Hanya **Lead Resolver** atau **PM** (`D02, D07, D10`); target wajib member ber-role `resolver` |
+| Ubah Status Tiket | `POST /tickets/{ticket_id}/status` | `open -> in_progress` (wajib ada Resolver & `final_deadline` `D20`), `in_progress <-> pending` (wajib `note`), `in_progress -> resolved` (wajib `resolution_note`), `resolved -> closed` / reopen `resolved -> in_progress` (hanya PM `D11`) |
+| Komentar Kolaborasi | `GET / POST /tickets/{ticket_id}/comments` | PM & seluruh Resolver di project + Requester pemilik tiket (`D10`) |
+| Lampiran Bukti Gambar | `GET / POST /tickets/{ticket_id}/attachments`, `GET .../attachments/{att_id}/download` | Kirim `multipart/form-data` dengan field `file` (PNG/JPEG/WEBP, maks 5 MB); download mewajibkan header `Authorization: Bearer` |
+| Pembatalan Tiket | `POST /tickets/{ticket_id}/cancel` | Jika `open` → langsung `cancelled`; jika `in_progress`/`pending` → flag `has_pending_cancellation=true` tanpa mengubah status (`D06, D12`) |
+| Review Pembatalan (PM) | `POST /tickets/{ticket_id}/cancellation-requests/{req_id}/review` | Khusus PM: `{ "decision": "approved" \| "rejected", "review_note": "..." }` |
+
+### SPK TOPSIS Prioritas & Verifikasi Manual (Hari 3)
+Semua endpoint berada di bawah `/api/v1/projects/{project_id}/spk`:
+
+| Fitur UI | Endpoint | Catatan / Siapa Boleh Akses |
+|---|---|---|
+| Finalisasi Review & Hitung SPK | `POST /spk/tickets/{ticket_id}/finalize` | Resolver/PM; set `verified_urgency` (1–4), `final_deadline` (hari kerja `D43`), `estimated_days_max` (`D44`), opsional `final_priority_override` + `override_reason` (`D21`). Menghitung TOPSIS sekali, menyimpan snapshot di `spk_decisions`, dan mengunci urgensi + deadline (`D24, D29`) |
+| Detail Snapshot SPK Tiket | `GET /spk/tickets/{ticket_id}/decision` | Anggota project (sesuai visibilitas tiket `D08/D09`); menampilkan bobot, ambang, skor, rank, prioritas final, dan breakdown langkah TOPSIS |
+| Tabel Ranking Antrean TOPSIS | `GET /spk/ranking?as_of_date=YYYY-MM-DD` | Resolver/PM; mengembalikan ranking live seluruh tiket aktif project beserta matriks $X, R, Y, A^+, A^-, D^+, D^-, V$ |
+| Simulator TOPSIS (Uji Manual) | `POST /spk/simulate` | Resolver/PM; hitung TOPSIS tanpa menyimpan ke DB untuk membandingkan langsung dengan Excel/hitungan manual (`D39, D72`) |
+
+> **3 Kriteria TOPSIS & Arah Penilaian**:
+> 1. `urgency` (**benefit**, skala 1–4): makin tinggi = makin prioritas
+> 2. `workdays_to_deadline` (**cost**, jumlah hari kerja Senin–Jumat minus libur nasional pada `(reference_date, final_deadline]`): makin sedikit = makin prioritas
+> 3. `max_estimated_days` (**benefit**, nilai maksimum rentang estimasi durasi `D44`): makin lama = makin prioritas
+>
+> **Pemetaan Label Prioritas**: `score < threshold_medium` → `low`, `threshold_medium <= score < threshold_high` → `medium`, `score >= threshold_high` → `high` (default: `0.40` dan `0.70`, dapat dikonfigurasi PM per project).
+
 ---
 
 ## 2. Titik Sambung untuk Tim AI

@@ -1,7 +1,7 @@
 from datetime import date
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, Date, Float, ForeignKey, String, Text
+from sqlalchemy import CheckConstraint, Date, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -9,6 +9,8 @@ from app.models.mixins import TimestampMixin
 
 if TYPE_CHECKING:
     from app.models.project import Project
+    from app.models.ticket import Ticket
+    from app.models.user import User
 
 
 class SpkConfiguration(TimestampMixin, Base):
@@ -19,9 +21,9 @@ class SpkConfiguration(TimestampMixin, Base):
       2. `weight_workdays_to_deadline` (cost)
       3. `weight_max_estimated_days` (benefit)
     - Ambang label prioritas pada rentang skor [0.0, 1.0]:
-      - score < threshold_medium       -> Low
-      - threshold_medium <= score < threshold_high -> Medium
-      - score >= threshold_high        -> High
+      - score < threshold_medium       -> low
+      - threshold_medium <= score < threshold_high -> medium
+      - score >= threshold_high        -> high
     """
 
     __tablename__ = "spk_configurations"
@@ -84,3 +86,64 @@ class Holiday(TimestampMixin, Base):
     )
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class SpkDecision(TimestampMixin, Base):
+    """Snapshot audit keputusan prioritas SPK TOPSIS per tiket (D21, D24, D29, D39, D72).
+
+    Disimpan sekali saat finalisasi review tiket agar bobot, ambang, kriteria,
+    matriks TOPSIS, skor, rekomendasi, dan keputusan final manusia tetap dapat
+    ditelusuri meski antrean atau konfigurasi SPK berubah di kemudian hari.
+    """
+
+    __tablename__ = "spk_decisions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    ticket_id: Mapped[int] = mapped_column(
+        ForeignKey("tickets.id", ondelete="CASCADE"),
+        unique=True,
+        index=True,
+        nullable=False,
+    )
+    decided_by_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    reference_date: Mapped[date] = mapped_column(Date, nullable=False)
+
+    # Snapshot nilai kriteria
+    urgency: Mapped[int] = mapped_column(Integer, nullable=False)
+    final_deadline: Mapped[date] = mapped_column(Date, nullable=False)
+    workdays_to_deadline: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_estimated_days: Mapped[float] = mapped_column(Float, nullable=False)
+
+    # Snapshot konfigurasi SPK saat dihitung
+    weight_urgency: Mapped[float] = mapped_column(Float, nullable=False)
+    weight_workdays_to_deadline: Mapped[float] = mapped_column(Float, nullable=False)
+    weight_max_estimated_days: Mapped[float] = mapped_column(Float, nullable=False)
+    threshold_medium: Mapped[float] = mapped_column(Float, nullable=False)
+    threshold_high: Mapped[float] = mapped_column(Float, nullable=False)
+
+    # Snapshot hasil TOPSIS & keputusan final manusia (D21)
+    queue_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    distance_best: Mapped[float] = mapped_column(Float, nullable=False)
+    distance_worst: Mapped[float] = mapped_column(Float, nullable=False)
+    topsis_score: Mapped[float] = mapped_column(Float, nullable=False)
+    topsis_rank: Mapped[int] = mapped_column(Integer, nullable=False)
+    recommended_priority: Mapped[str] = mapped_column(String(20), nullable=False)
+    final_priority: Mapped[str] = mapped_column(String(20), nullable=False)
+    override_reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+    # JSON serialisasi langkah-demi-langkah TOPSIS (denominators, R_ij, Y_ij, A+, A-)
+    calculation_breakdown_json: Mapped[str] = mapped_column(
+        Text, default="{}", nullable=False
+    )
+
+    project: Mapped["Project"] = relationship()
+    ticket: Mapped["Ticket"] = relationship()
+    decided_by: Mapped["User"] = relationship()
