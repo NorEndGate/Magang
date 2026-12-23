@@ -35,10 +35,17 @@ class Settings(BaseSettings):
     initial_pm_password: str = "AxiomaPM123!"
 
     # [INTEGRATION NOTE - AI]
-    # Placeholder konfigurasi layanan AI (akan dipakai di Hari 4 saat adapter AI dipasang).
+    # Konfigurasi layanan AI di backend (D40, D46).
     # Backend TIDAK memanggil AI dari frontend; semua kunci API AI disimpan di backend/.env.
+    # - Jika `ai_enabled=False`, backend memakai stub fallback aman (tiket tetap berjalan normal).
+    # - Jika tim AI menyediakan HTTP service, aktifkan `AI_ENABLED=true` dan isi `AI_SERVICE_URL`.
     ai_enabled: bool = False
+    ai_service_url: str = ""
+    ai_api_key: str = ""
     ai_timeout_seconds: float = 15.0
+
+    # Zona waktu lokal untuk batas overdue 23:59 (D31, D32)
+    app_timezone: str = "Asia/Makassar"
 
     # [INTEGRATION NOTE - FRONTEND]
     # Pengaturan lampiran bukti gambar tiket (D16: hanya dilihat Resolver/PM, TIDAK dikirim ke AI).

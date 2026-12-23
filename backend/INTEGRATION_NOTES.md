@@ -10,6 +10,18 @@ Dokumen ini mencatat titik sambung (integration points) antara **Backend + SPK**
 - **Prefix API**: `/api/v1`
 - **Swagger / OpenAPI interaktif**: `http://127.0.0.1:8080/docs`
 - **CORS**: sudah diizinkan untuk `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:3000`, `http://127.0.0.1:3000` (bisa ditambah lewat `CORS_ORIGINS` di `backend/.env`).
+- **Format Standar Error API** (`backend/app/core/errors.py`):
+  ```json
+  {
+    "error_code": "FORBIDDEN",
+    "detail": "Pesan error yang siap ditampilkan ke UI",
+    "errors": [
+      { "field": "body.title", "message": "...", "type": "..." }
+    ]
+  }
+  ```
+  *(Key `errors` hanya muncul pada status `422 VALIDATION_ERROR`.)*
+- **Data Demo Cepat untuk Uji UI**: jalankan `python -m app.scripts.seed_demo` dari folder `backend` untuk membuat 3 project (`IOT-MON`, `CCTV-AI`, `ERP-WH`) beserta 6 akun lintas-role (lihat tabel akun di `backend/README.md`).
 
 ### Autentikasi & Sesi (Hari 1)
 - **Tidak ada halaman Register** (`D48`): akun dibuat oleh PM lewat `/api/v1/users`.
@@ -70,6 +82,17 @@ Semua endpoint berada di bawah `/api/v1/projects/{project_id}/spk`:
 >
 > **Pemetaan Label Prioritas**: `score < threshold_medium` → `low`, `threshold_medium <= score < threshold_high` → `medium`, `score >= threshold_high` → `high` (default: `0.40` dan `0.70`, dapat dikonfigurasi PM per project).
 
+### Panel AI, Notifikasi Overdue, & Dashboard (Hari 4)
+| Fitur UI | Endpoint | Catatan / Siapa Boleh Akses |
+|---|---|---|
+| Lihat Rekomendasi AI Tiket | `GET /api/v1/projects/{project_id}/tickets/{ticket_id}/ai-analysis` | Anggota project (sesuai visibilitas tiket); cek `ai_available` dan `latest.status` (`success` / `unavailable` / `failed`) |
+| Jalankan / Retry Analisis AI | `POST /api/v1/projects/{project_id}/tickets/{ticket_id}/ai-analysis/run` | Tombol "Coba Lagi" bila AI sebelumnya gagal/belum tersedia; tidak menggandakan tiket |
+| Tandai Hasil AI Diverifikasi | `POST /api/v1/projects/{project_id}/tickets/{ticket_id}/ai-analysis/{analysis_id}/review` | Resolver/PM; mencatat `reviewed_by`, `reviewed_at`, `review_note` |
+| Evaluasi Overdue Project | `POST /api/v1/projects/{project_id}/overdue/evaluate?as_of_date=YYYY-MM-DD` | PM; menandai `is_overdue=true` untuk tiket lewat `23:59` tanggal deadline tanpa mengubah prioritas (`D31, D32`) |
+| Daftar & Baca Notifikasi PM | `GET /api/v1/notifications?unread_only=true`, `POST /api/v1/notifications/{id}/read`, `POST /api/v1/notifications/read-all` | User login (PM menerima notifikasi `ticket_overdue`) |
+| Dashboard Lintas Project | `GET /api/v1/dashboard/summary` | Semua user login; agregasi langsung dari DB sesuai scope role (`D33, D34`) |
+| Dashboard 1 Project | `GET /api/v1/projects/{project_id}/dashboard` | Anggota project (Requester otomatis hanya melihat statistik tiketnya sendiri) |
+
 ---
 
 ## 2. Titik Sambung untuk Tim AI
@@ -106,6 +129,35 @@ Semua endpoint berada di bawah `/api/v1/projects/{project_id}/spk`:
       ]
     }
     ```
-- **Rencana sambungan berikutnya (Hari 4)**:
-  - Backend akan menyediakan interface adapter AI (`app/services/ai_adapter.py`) + validator output JSON + tabel `ai_analyses` + endpoint retry, sehingga tim AI cukup menyambungkan fungsi/client pemanggil model AI tanpa perlu mengubah logika ticketing atau SPK.
-  - Gambar lampiran tiket **tidak** akan dikirim ke modul AI (`D16`).
+- **Sambungan Adapter & Validator AI (Hari 4 — SUDAH SIAP PAKAI)**:
+  - File titik sambung tunggal: `backend/app/services/ai_adapter.py`.
+  - **Opsi A — HTTP Service terpisah**: set di `backend/.env`:
+    ```env
+    AI_ENABLED=true
+    AI_SERVICE_URL=http://127.0.0.1:9000/analyze
+    AI_API_KEY=<opsional>
+    AI_TIMEOUT_SECONDS=15.0
+    ```
+    Backend akan mengirim `POST` berisi payload dari `build_minimized_ai_payload()` (hanya teks 1 project yang sudah disamarkan kredensialnya; tanpa lampiran gambar `D16, D18, D40`).
+  - **Opsi B — Modul Python lokal**: buat subclass `BaseAiProvider` dengan 1 method `analyze(self, payload: dict) -> dict` dan daftarkan lewat `register_ai_provider(...)`.
+  - **Endpoint uji validator JSON**: `POST /api/v1/projects/{project_id}/tickets/{ticket_id}/ai-analysis/ingest` dapat dipakai tim AI untuk mengetes langsung output JSON model AI terhadap aturan validasi backend.
+  - **Format JSON Output AI yang wajib dikembalikan** (`AiStructuredOutputInput` di `backend/app/schemas/ai_dashboard.py`):
+    ```json
+    {
+      "suggested_category_name": "Integrasi Hardware-Software",
+      "suggested_new_category": null,
+      "suggested_component_name": "Sensor GPS",
+      "summary": "Data sensor terbaca di perangkat tetapi belum tampil di dashboard.",
+      "clarification_questions": [
+        "Apakah gateway masih terhubung ke broker MQTT?"
+      ],
+      "suggested_urgency": 3,
+      "estimated_days_min": 1.0,
+      "estimated_days_max": 3.0,
+      "estimation_rationale": "Berdasarkan referensi durasi kategori Integrasi Hardware-Software.",
+      "estimation_uncertainty": "Belum ada log error dari server backend."
+    }
+    ```
+  - **Aturan Fallback & Kategori (`D15`)**:
+    - Bila `suggested_category_name` tidak ada di kategori aktif project, backend otomatis memetakannya ke kategori fallback **`Lainnya`** dan menyimpan usulan baru di `suggested_new_category` **tanpa membuat kategori baru otomatis**.
+    - Bila AI timeout, error, atau mengembalikan JSON tidak valid, backend menyimpan status `failed`/`unavailable` di `ai_analyses` dan tiket tetap berjalan normal.

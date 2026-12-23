@@ -1,3 +1,9 @@
+from app.models.ai_notification import (
+    AiAnalysis,
+    AiAnalysisStatus,
+    Notification,
+    NotificationType,
+)
 from app.models.project import (
     ProblemCategory,
     Project,
@@ -38,4 +44,8 @@ __all__ = [
     "TicketStatusHistory",
     "CancellationRequest",
     "CancellationRequestStatus",
+    "AiAnalysis",
+    "AiAnalysisStatus",
+    "Notification",
+    "NotificationType",
 ]

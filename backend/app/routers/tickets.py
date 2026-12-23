@@ -343,6 +343,18 @@ def create_ticket(
     )
     db.commit()
 
+    # [INTEGRATION NOTE - AI]
+    # Hook otomatis non-blocking saat AI diaktifkan (`AI_ENABLED=true`):
+    # Tiket sudah di-commit terlebih dahulu sehingga kegagalan AI TIDAK PERNAH
+    # membatalkan atau menggandakan pembuatan tiket (Konsep §1 & §5).
+    if settings.ai_enabled:
+        from app.services.ai_adapter import run_ticket_ai_analysis
+
+        try:
+            run_ticket_ai_analysis(db, ticket=ticket, requested_by=access.user)
+        except Exception:
+            pass
+
     loaded = _get_ticket_or_404(db, access.project.id, ticket.id)
     return _ticket_to_detail(loaded)
 
