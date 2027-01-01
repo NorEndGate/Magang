@@ -220,6 +220,28 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   spk_configuration: SpkConfigResponse | null;
 }
 
+export interface AiCategoryContext {
+  name: string;
+  description: string;
+  default_estimated_days: number | null;
+  is_fallback: boolean;
+}
+
+export interface AiComponentContext {
+  name: string;
+  description: string;
+}
+
+export interface ProjectAiContextResponse {
+  project_id: number;
+  project_code: string;
+  project_name: string;
+  description: string;
+  ai_context: string;
+  categories: AiCategoryContext[];
+  components: AiComponentContext[];
+}
+
 // --- Holidays ---
 
 export interface HolidayCreate {

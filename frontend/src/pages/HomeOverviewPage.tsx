@@ -176,14 +176,15 @@ export function HomeOverviewPage() {
         )}
       </div>
 
-      {/* Phase 1 Notice */}
+      {/* Phase 2 Notice */}
       <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 text-xs text-indigo-900">
-        <p className="font-semibold">Status Pengembangan Frontend — Fase 1 Aktif</p>
+        <p className="font-semibold">Status Pengembangan Frontend — Fase 2 Aktif</p>
         <p className="mt-1 text-indigo-800">
-          Fondasi API client, autentikasi JWT, role-based navigation, Project Switcher, dan ganti
-          password sudah tersambung ke Backend FastAPI. Metrik grafik Dashboard lengkap akan
-          diaktifkan pada <strong>Fase 5</strong> setelah modul Project (Fase 2), Core Ticketing
-          (Fase 3), dan AI/SPK (Fase 4) selesai.
+          Autentikasi, manajemen akun pengguna, kalender hari libur nasional, daftar project,
+          serta pengaturan project (anggota &amp; Lead Resolver, kategori, komponen, konteks AI,
+          dan konfigurasi SPK TOPSIS) sudah aktif. Berikutnya <strong>Fase 3</strong> akan
+          mengaktifkan Core Ticketing &amp; Workflow, dilanjutkan AI/SPK (Fase 4) dan Dashboard
+          lengkap (Fase 5).
         </p>
       </div>
     </div>

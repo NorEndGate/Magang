@@ -18,7 +18,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { getHealthRequest, getUnreadNotificationsRequest } from '@/api/auth';
 import { RoleBadge } from '@/components/RoleBadge';
@@ -44,6 +44,7 @@ export function AppLayout() {
     canUseSpkCurrentProject,
   } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const healthQuery = useQuery({
@@ -66,6 +67,7 @@ export function AppLayout() {
   const mainNav: NavItem[] = [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/notifications', label: 'Notifikasi', icon: Bell, badge: unreadCount },
+    { to: '/holidays', label: 'Hari Libur Nasional', icon: CalendarDays },
   ];
 
   const projectNav: NavItem[] = activeProject
@@ -96,7 +98,6 @@ export function AppLayout() {
     ? [
         { to: '/admin/projects', label: 'Daftar Project', icon: FolderKanban },
         { to: '/admin/users', label: 'Manajemen User', icon: Users },
-        { to: '/admin/holidays', label: 'Hari Libur Nasional', icon: CalendarDays },
       ]
     : [];
 
@@ -184,6 +185,16 @@ export function AppLayout() {
                 const nextId = Number(e.target.value);
                 if (Number.isInteger(nextId) && nextId > 0) {
                   setActiveProjectId(nextId);
+                  const projectRouteMatch = location.pathname.match(
+                    /^\/projects\/\d+(\/.*)?$/,
+                  );
+                  if (projectRouteMatch) {
+                    const suffix = projectRouteMatch[1] || '/tickets';
+                    const safeSuffix = suffix.startsWith('/tickets/')
+                      ? '/tickets'
+                      : suffix;
+                    navigate(`/projects/${nextId}${safeSuffix}`);
+                  }
                 }
               }}
               className="w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 py-2 pr-8 pl-3 text-sm font-medium text-slate-800 transition-colors hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none"

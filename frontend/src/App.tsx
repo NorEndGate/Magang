@@ -4,10 +4,14 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { AppLayout } from '@/layouts/AppLayout';
+import { AdminProjectsPage } from '@/pages/AdminProjectsPage';
+import { AdminUsersPage } from '@/pages/AdminUsersPage';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
+import { HolidaysPage } from '@/pages/HolidaysPage';
 import { HomeOverviewPage } from '@/pages/HomeOverviewPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { PhasePlaceholderPage } from '@/pages/PhasePlaceholderPage';
+import { ProjectSettingsPage } from '@/pages/ProjectSettingsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,6 +34,7 @@ export function App() {
               <Route element={<AppLayout />}>
                 <Route path="/" element={<HomeOverviewPage />} />
                 <Route path="/account/password" element={<ChangePasswordPage />} />
+                <Route path="/holidays" element={<HolidaysPage />} />
                 <Route
                   path="/notifications"
                   element={
@@ -62,46 +67,16 @@ export function App() {
                 />
                 <Route
                   path="/projects/:projectId/settings"
-                  element={
-                    <PhasePlaceholderPage
-                      title="Pengaturan Project"
-                      phase="Fase 2"
-                      description="Konfigurasi konteks AI project, anggota & Lead Resolver, kategori masalah, komponen, serta bobot dan ambang SPK TOPSIS."
-                    />
-                  }
+                  element={<ProjectSettingsPage />}
                 />
 
                 {/* PM Admin Only */}
                 <Route element={<ProtectedRoute requirePmAdmin />}>
-                  <Route
-                    path="/admin/projects"
-                    element={
-                      <PhasePlaceholderPage
-                        title="Manajemen Daftar Project"
-                        phase="Fase 2"
-                        description="Membuat dan mengelola daftar project multi-project beserta status aktif dan konteks AI."
-                      />
-                    }
-                  />
-                  <Route
-                    path="/admin/users"
-                    element={
-                      <PhasePlaceholderPage
-                        title="Manajemen Akun Pengguna"
-                        phase="Fase 2"
-                        description="Pembuatan akun pengguna oleh PM (tanpa registrasi mandiri), pengelolaan status aktif, hak PM Admin, dan reset password."
-                      />
-                    }
-                  />
+                  <Route path="/admin/projects" element={<AdminProjectsPage />} />
+                  <Route path="/admin/users" element={<AdminUsersPage />} />
                   <Route
                     path="/admin/holidays"
-                    element={
-                      <PhasePlaceholderPage
-                        title="Kalender Hari Libur Nasional"
-                        phase="Fase 2"
-                        description="Pengelolaan daftar hari libur nasional yang dipakai validasi deadline dan perhitungan hari kerja SPK TOPSIS."
-                      />
-                    }
+                    element={<Navigate to="/holidays" replace />}
                   />
                 </Route>
               </Route>
