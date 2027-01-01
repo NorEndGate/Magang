@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bell,
@@ -46,6 +46,39 @@ export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(event.target as Node)
+      ) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  const userInitials = user
+    ? user.full_name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? '')
+        .join('') || 'U'
+    : 'U';
 
   const healthQuery = useQuery({
     queryKey: ['health'],
@@ -232,33 +265,7 @@ export function AppLayout() {
           projectNav,
         )}
         {renderNavSection('Administrasi PM', adminNav)}
-        {renderNavSection('Akun', [
-          { to: '/account/password', label: 'Ganti Password', icon: KeyRound },
-        ])}
       </nav>
-
-      {/* Footer User Info */}
-      <div className="border-t border-slate-200 p-3.5">
-        {user && (
-          <div className="mb-3 flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900">
-                {user.full_name}
-              </p>
-              <p className="truncate text-xs text-slate-500">{user.email}</p>
-            </div>
-            {user.is_pm_admin && <RoleBadge role="pm_admin" />}
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
-        >
-          <LogOut className="h-4 w-4" />
-          Keluar
-        </button>
-      </div>
     </div>
   );
 
@@ -274,7 +281,7 @@ export function AppLayout() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 border-r border-slate-200 bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 border-r border-slate-200 bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -347,6 +354,81 @@ export function AppLayout() {
                 </span>
               )}
             </Link>
+
+            {/* Account Dropdown (Top-Right) */}
+            {user && (
+              <div className="relative" ref={accountMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white py-1.5 pr-2.5 pl-1.5 text-left transition-colors hover:bg-slate-50 focus:border-indigo-500 focus:outline-none"
+                  aria-expanded={accountMenuOpen}
+                  aria-haspopup="menu"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-600 text-xs font-bold text-white">
+                    {userInitials}
+                  </span>
+                  <div className="hidden max-w-[140px] leading-tight sm:block">
+                    <p className="truncate text-xs font-semibold text-slate-900">
+                      {user.full_name}
+                    </p>
+                    <p className="truncate text-[10px] text-slate-500">
+                      {user.is_pm_admin ? 'PM Admin' : user.email}
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 text-slate-400 transition-transform ${
+                      accountMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {accountMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-64 origin-top-right rounded-xl border border-slate-200 bg-white p-2 shadow-lg"
+                  >
+                    <div className="border-b border-slate-100 px-3 py-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {user.full_name}
+                          </p>
+                          <p className="truncate text-xs text-slate-500">
+                            {user.email}
+                          </p>
+                        </div>
+                        {user.is_pm_admin && <RoleBadge role="pm_admin" />}
+                      </div>
+                    </div>
+
+                    <div className="mt-1 space-y-0.5">
+                      <Link
+                        to="/account/password"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                      >
+                        <KeyRound className="h-4 w-4 text-slate-500" />
+                        Ganti Password
+                      </Link>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          handleLogout();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-50"
+                      >
+                        <LogOut className="h-4 w-4 text-rose-600" />
+                        Keluar
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </header>
 
