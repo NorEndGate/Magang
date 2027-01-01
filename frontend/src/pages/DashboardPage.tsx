@@ -112,75 +112,111 @@ function PriorityDonutChart({
     count: byPriority[s.key] ?? 0,
   }));
   const total = counts.reduce((acc, item) => acc + item.count, 0);
+  const unassignedCount = byPriority.unassigned ?? 0;
+  const highCount = byPriority.high ?? 0;
+  const finalizedCount = Math.max(0, total - unassignedCount);
+  const finalizedPct =
+    total > 0 ? Math.round((finalizedCount / total) * 100) : 0;
 
   const radius = 56;
   const circumference = 2 * Math.PI * radius;
   let cumulative = 0;
 
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row">
-      <div className="relative h-36 w-36 shrink-0">
-        <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
-          <circle
-            cx="70"
-            cy="70"
-            r={radius}
-            fill="none"
-            stroke="#f1f5f9"
-            strokeWidth="18"
-          />
-          {total > 0 &&
-            counts
-              .filter((c) => c.count > 0)
-              .map((slice) => {
-                const dash = (slice.count / total) * circumference;
-                const dashOffset = -cumulative;
-                cumulative += dash;
-                return (
-                  <circle
-                    key={slice.key}
-                    cx="70"
-                    cy="70"
-                    r={radius}
-                    fill="none"
-                    stroke={slice.color}
-                    strokeWidth="18"
-                    strokeDasharray={`${dash} ${circumference - dash}`}
-                    strokeDashoffset={dashOffset}
+    <div className="flex flex-1 flex-col justify-between gap-5">
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 sm:flex-row">
+        <div className="relative h-44 w-44 shrink-0">
+          <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
+            <circle
+              cx="70"
+              cy="70"
+              r={radius}
+              fill="none"
+              stroke="#f1f5f9"
+              strokeWidth="18"
+            />
+            {total > 0 &&
+              counts
+                .filter((c) => c.count > 0)
+                .map((slice) => {
+                  const dash = (slice.count / total) * circumference;
+                  const dashOffset = -cumulative;
+                  cumulative += dash;
+                  return (
+                    <circle
+                      key={slice.key}
+                      cx="70"
+                      cy="70"
+                      r={radius}
+                      fill="none"
+                      stroke={slice.color}
+                      strokeWidth="18"
+                      strokeDasharray={`${dash} ${circumference - dash}`}
+                      strokeDashoffset={dashOffset}
+                    />
+                  );
+                })}
+          </svg>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-3xl font-bold text-slate-900">{total}</span>
+            <span className="text-[11px] font-medium text-slate-500 uppercase">
+              Tiket
+            </span>
+          </div>
+        </div>
+
+        <div className="w-full flex-1 space-y-3 text-xs">
+          {counts.map((item) => {
+            const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
+            return (
+              <div
+                key={item.key}
+                className="flex items-center justify-between gap-2 rounded-lg bg-slate-50/80 px-3 py-2"
+              >
+                <span className="flex items-center gap-2 font-medium text-slate-700">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: item.color }}
                   />
-                );
-              })}
-        </svg>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-bold text-slate-900">{total}</span>
-          <span className="text-[10px] font-medium text-slate-500 uppercase">
-            Tiket
-          </span>
+                  {item.label}
+                </span>
+                <span className="font-mono font-semibold text-slate-900">
+                  {item.count}{' '}
+                  <span className="font-normal text-slate-400">({pct}%)</span>
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      <div className="w-full flex-1 space-y-2 text-xs">
-        {counts.map((item) => {
-          const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
-          return (
-            <div
-              key={item.key}
-              className="flex items-center justify-between gap-2"
-            >
-              <span className="flex items-center gap-2 text-slate-700">
-                <span
-                  className="h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
-                {item.label}
-              </span>
-              <span className="font-mono font-semibold text-slate-900">
-                {item.count}{' '}
-                <span className="font-normal text-slate-400">({pct}%)</span>
-              </span>
-            </div>
-          );
-        })}
+      {/* Ringkasan bawah agar kartu seimbang dengan kartu Status */}
+      <div className="grid grid-cols-3 gap-2.5 border-t border-slate-100 pt-3.5 text-center">
+        <div className="rounded-lg bg-slate-50 px-2 py-2">
+          <p className="text-[10px] font-medium text-slate-500">
+            Sudah Difinalisasi
+          </p>
+          <p className="mt-0.5 text-sm font-bold text-slate-900">
+            {finalizedCount}{' '}
+            <span className="text-[11px] font-normal text-slate-500">
+              ({finalizedPct}%)
+            </span>
+          </p>
+        </div>
+        <div className="rounded-lg bg-slate-50 px-2 py-2">
+          <p className="text-[10px] font-medium text-slate-500">
+            Belum Ditetapkan
+          </p>
+          <p className="mt-0.5 text-sm font-bold text-slate-900">
+            {unassignedCount}
+          </p>
+        </div>
+        <div className="rounded-lg bg-red-50/70 px-2 py-2">
+          <p className="text-[10px] font-medium text-red-700">
+            Prioritas High
+          </p>
+          <p className="mt-0.5 text-sm font-bold text-red-800">{highCount}</p>
+        </div>
       </div>
     </div>
   );
@@ -493,7 +529,7 @@ export function DashboardPage() {
             </div>
 
             {/* Priority Distribution */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+            <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">
                   Distribusi Prioritas Final (SPK)
