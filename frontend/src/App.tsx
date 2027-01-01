@@ -12,6 +12,9 @@ import { HomeOverviewPage } from '@/pages/HomeOverviewPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { PhasePlaceholderPage } from '@/pages/PhasePlaceholderPage';
 import { ProjectSettingsPage } from '@/pages/ProjectSettingsPage';
+import { TicketCreatePage } from '@/pages/TicketCreatePage';
+import { TicketDetailPage } from '@/pages/TicketDetailPage';
+import { TicketListPage } from '@/pages/TicketListPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,13 +50,15 @@ export function App() {
                 />
                 <Route
                   path="/projects/:projectId/tickets"
-                  element={
-                    <PhasePlaceholderPage
-                      title="Daftar & Workflow Tiket Project"
-                      phase="Fase 3"
-                      description="Buat tiket baru, pencarian/filter, detail tiket, lampiran gambar, komentar kolaborasi, penugasan Resolver, transisi status, dan pembatalan."
-                    />
-                  }
+                  element={<TicketListPage />}
+                />
+                <Route
+                  path="/projects/:projectId/tickets/new"
+                  element={<TicketCreatePage />}
+                />
+                <Route
+                  path="/projects/:projectId/tickets/:ticketId"
+                  element={<TicketDetailPage />}
                 />
                 <Route
                   path="/projects/:projectId/spk"

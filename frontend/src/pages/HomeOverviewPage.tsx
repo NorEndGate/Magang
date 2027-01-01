@@ -176,15 +176,15 @@ export function HomeOverviewPage() {
         )}
       </div>
 
-      {/* Phase 2 Notice */}
+      {/* Phase 3 Notice */}
       <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 text-xs text-indigo-900">
-        <p className="font-semibold">Status Pengembangan Frontend — Fase 2 Aktif</p>
+        <p className="font-semibold">Status Pengembangan Frontend — Fase 3 Aktif</p>
         <p className="mt-1 text-indigo-800">
-          Autentikasi, manajemen akun pengguna, kalender hari libur nasional, daftar project,
-          serta pengaturan project (anggota &amp; Lead Resolver, kategori, komponen, konteks AI,
-          dan konfigurasi SPK TOPSIS) sudah aktif. Berikutnya <strong>Fase 3</strong> akan
-          mengaktifkan Core Ticketing &amp; Workflow, dilanjutkan AI/SPK (Fase 4) dan Dashboard
-          lengkap (Fase 5).
+          Seluruh alur Core Ticketing (buat tiket, pencarian &amp; filter, detail tiket, lampiran
+          gambar ber-token, komentar kolaborasi, penugasan Resolver, transisi status, dan alur
+          pembatalan) sudah aktif. Berikutnya <strong>Fase 4</strong> akan menambahkan Panel
+          Rekomendasi AI &amp; Modul SPK TOPSIS, lalu Dashboard &amp; Notifikasi Overdue di{' '}
+          <strong>Fase 5</strong>.
         </p>
       </div>
     </div>
