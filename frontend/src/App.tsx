@@ -12,6 +12,7 @@ import { HomeOverviewPage } from '@/pages/HomeOverviewPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { PhasePlaceholderPage } from '@/pages/PhasePlaceholderPage';
 import { ProjectSettingsPage } from '@/pages/ProjectSettingsPage';
+import { SpkPage } from '@/pages/SpkPage';
 import { TicketCreatePage } from '@/pages/TicketCreatePage';
 import { TicketDetailPage } from '@/pages/TicketDetailPage';
 import { TicketListPage } from '@/pages/TicketListPage';
@@ -62,13 +63,7 @@ export function App() {
                 />
                 <Route
                   path="/projects/:projectId/spk"
-                  element={
-                    <PhasePlaceholderPage
-                      title="Ranking Antrean & Simulator SPK TOPSIS"
-                      phase="Fase 4"
-                      description="Ranking prioritas antrean TOPSIS beserta matriks X/R/Y/A+/A-/D+/D-/V dan simulator uji perhitungan manual."
-                    />
-                  }
+                  element={<SpkPage />}
                 />
                 <Route
                   path="/projects/:projectId/settings"

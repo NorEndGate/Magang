@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Ban,
-  Bot,
   CheckCircle2,
   ClipboardCheck,
   History,
@@ -32,7 +31,9 @@ import {
   updateTicketReviewRequest,
   uploadTicketAttachmentRequest,
 } from '@/api/tickets';
+import { AiAnalysisPanel } from '@/components/AiAnalysisPanel';
 import { AttachmentGallery } from '@/components/AttachmentGallery';
+import { SpkTicketPanel } from '@/components/SpkTicketPanel';
 import { AlertBanner, PageLoader } from '@/components/StatusFeedback';
 import {
   LockedBadge,
@@ -47,7 +48,11 @@ import {
 } from '@/components/TicketBadges';
 import { useAuth } from '@/contexts/AuthContext';
 import { getErrorMessage } from '@/lib/apiClient';
-import type { PriorityLabel, TicketStatus } from '@/types/api';
+import type {
+  AiAnalysisResponse,
+  PriorityLabel,
+  TicketStatus,
+} from '@/types/api';
 
 interface FlashState {
   flashSuccess?: string;
@@ -137,6 +142,8 @@ export function TicketDetailPage() {
   const [showCancelForm, setShowCancelForm] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelReviewNote, setCancelReviewNote] = useState('');
+  const [aiPrefillForSpk, setAiPrefillForSpk] =
+    useState<AiAnalysisResponse | null>(null);
 
   useEffect(() => {
     if (!ticket) return;
@@ -642,19 +649,26 @@ export function TicketDetailPage() {
             )}
           </div>
 
-          {/* Phase 4 AI & SPK Integration Placeholder */}
-          <div className="flex items-start gap-3 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 p-4 text-xs text-indigo-900">
-            <Bot className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-            <div>
-              <p className="font-semibold">
-                Panel Rekomendasi AI &amp; Finalisasi SPK TOPSIS — Hadir di Fase 4
-              </p>
-              <p className="mt-0.5 text-indigo-800">
-                Pada Fase 4, bagian ini akan menampilkan saran kategori/komponen/ringkasan/estimasi AI
-                (dengan fallback retry) serta form Finalisasi SPK TOPSIS yang mengunci urgensi &amp; deadline.
-              </p>
-            </div>
-          </div>
+          {/* Panel Rekomendasi AI (Fase 4) */}
+          <AiAnalysisPanel
+            projectId={projectId}
+            ticketId={ticket.id}
+            canReviewAi={isPm || isResolver}
+            canApplyToSpk={canTriage && !ticket.is_locked}
+            onApplyToSpk={(analysis) => setAiPrefillForSpk(analysis)}
+          />
+
+          {/* Panel Keputusan & Finalisasi SPK TOPSIS (Fase 4) */}
+          <SpkTicketPanel
+            projectId={projectId}
+            ticket={ticket}
+            categories={project?.categories ?? []}
+            components={project?.components ?? []}
+            holidays={holidaysQuery.data ?? []}
+            canFinalize={canTriage}
+            aiPrefill={aiPrefillForSpk}
+            onPrefillConsumed={() => setAiPrefillForSpk(null)}
+          />
 
           {/* Authorized Attachments */}
           <AttachmentGallery
