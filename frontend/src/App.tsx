@@ -7,10 +7,10 @@ import { AppLayout } from '@/layouts/AppLayout';
 import { AdminProjectsPage } from '@/pages/AdminProjectsPage';
 import { AdminUsersPage } from '@/pages/AdminUsersPage';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
+import { DashboardPage } from '@/pages/DashboardPage';
 import { HolidaysPage } from '@/pages/HolidaysPage';
-import { HomeOverviewPage } from '@/pages/HomeOverviewPage';
 import { LoginPage } from '@/pages/LoginPage';
-import { PhasePlaceholderPage } from '@/pages/PhasePlaceholderPage';
+import { NotificationsPage } from '@/pages/NotificationsPage';
 import { ProjectSettingsPage } from '@/pages/ProjectSettingsPage';
 import { SpkPage } from '@/pages/SpkPage';
 import { TicketCreatePage } from '@/pages/TicketCreatePage';
@@ -36,19 +36,10 @@ export function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
-                <Route path="/" element={<HomeOverviewPage />} />
+                <Route path="/" element={<DashboardPage />} />
                 <Route path="/account/password" element={<ChangePasswordPage />} />
                 <Route path="/holidays" element={<HolidaysPage />} />
-                <Route
-                  path="/notifications"
-                  element={
-                    <PhasePlaceholderPage
-                      title="Pusat Notifikasi & Overdue"
-                      phase="Fase 5"
-                      description="Daftar notifikasi Overdue untuk PM, filter belum dibaca, tandai baca, dan tombol evaluasi overdue per project."
-                    />
-                  }
-                />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 <Route
                   path="/projects/:projectId/tickets"
                   element={<TicketListPage />}
